@@ -36,7 +36,7 @@ El ejemplo es enteramente ficticio. Se generó con NumPy, semilla 986, para 24 u
 uv run --no-project --python 3.13 --with-requirements requirements-dev.txt python -m pytest -n auto -q tests
 ```
 
-Creado por [Daniel Pajuelo](https://danielpajuelo.com/).
+Creado con Codex, dirigido por [Daniel Pajuelo](https://danielpajuelo.com/).
 
 Con datos propios, usa `-` y redirige el CSV por entrada estándar. El motor no abre rutas. Cambia la fecha al primer día de tu serie. Ejemplo para una terminal POSIX:
 

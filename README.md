@@ -25,4 +25,4 @@ Puedes adaptar el material, compartir mejoras gratuitas y cobrar por servicios p
 
 Para comunicar problemas, consulta la [política de seguridad](SECURITY.md).
 
-Creado por [Daniel Pajuelo](https://danielpajuelo.com/).
+Creado con Codex, dirigido por [Daniel Pajuelo](https://danielpajuelo.com/).
