@@ -60,7 +60,7 @@ def plan(matrix, pct=5, delay=0, seed=SEED, exploratory=False):
             for b in range(blocks) for d in WINDOWS]
     candidates = [d for d in WINDOWS if blocks == 2 and
                   all(r['status'] == 'passes_window' for r in rows if r['days'] == d)]
-    return dict(version="1.1", numpy=np.__version__, seed=seed, effect_pct=pct,
+    return dict(version="2.0", numpy=np.__version__, seed=seed, effect_pct=pct,
                 inference="conditional_on_observed_traffic",
                 interval_scope="monte_carlo_only",
                 placebo_scope="randomization_check_only",
