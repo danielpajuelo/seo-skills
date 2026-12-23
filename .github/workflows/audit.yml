@@ -1,0 +1,41 @@
+name: Seguridad
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    name: Auditoría de seguridad
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Preparar herramientas verificadas
+        working-directory: ${{ runner.temp }}
+        run: |
+          set -eu
+          fetch() {
+            curl --fail --silent --show-error --location --retry 3 --proto '=https' "$1" -o "$2"
+            echo "$3  $2" | sha256sum --check
+          }
+          fetch https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz leaks.tar.gz 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+          tar -xzf leaks.tar.gz gitleaks
+          fetch https://github.com/ggml-org/llama.cpp/releases/download/b13647/llama-b13647-bin-ubuntu-x64.tar.gz llama.tar.gz 91618a9732a0d50d06b08a7ba666b92a1592cbe8a8b74d2614b6d80b02ee0ab8
+          mkdir engine
+          tar -xzf llama.tar.gz -C engine --strip-components=1
+          fetch https://huggingface.co/Qwen/Qwen2.5-Coder-1.5B-Instruct-GGUF/resolve/f86cb2c1fa58255f8052cc32aeede1b7482d4361/qwen2.5-coder-1.5b-instruct-q4_k_m.gguf model.gguf cc324af070c2ecbfd324a30884d2f951a7ff756aba85cb811a6ec436933bb046
+
+      - name: Revisar cambios sin ejecutar los archivos propuestos
+        env:
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD_OID: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -eu
+          source_commit="refs/remotes/origin/$DEFAULT_BRANCH"
+          git show "$source_commit:.github/audit.py" > "$RUNNER_TEMP/audit.py"
+          python3 -I "$RUNNER_TEMP/audit.py"
