@@ -1,0 +1,16 @@
+{
+  "goal": "titles",
+  "risk": "unknown",
+  "impact": "unknown",
+  "effort": "unknown",
+  "reversible": false,
+  "source_verified": false,
+  "independent": false,
+  "preregistered": false,
+  "method": "paired_did",
+  "days": 28,
+  "delay_days": 7,
+  "effect_pct": 5,
+  "population_size": 0,
+  "exposure_cap_pct": 0
+}
