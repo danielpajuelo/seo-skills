@@ -9,9 +9,9 @@ TRIALS = 2000
 SEED = 6731
 
 
-def window(history, block, days, pct, delay, seed, exploratory):
+def window(history, block, days, pct, delay, seed, exploratory, check_only=False):
     before = history[:, :PRE]
-    # Stable ties use opaque IDs sorted before any post-period selection.
+    # Stable ties use page keys sorted before any post-period selection.
     eligible = np.flatnonzero((before.min(axis=1) >= 0) & (before.sum(axis=1) > 0))
     pairs = len(eligible) // 2
     result = dict(block=block+1, days=days, eligible=len(eligible), pairs=pairs)
@@ -30,6 +30,8 @@ def window(history, block, days, pct, delay, seed, exploratory):
         return dict(result, status="missing_observations")
     if not missing and not np.ptp(history[selected, :PRE+days], axis=1).any():
         return dict(result, status="flat_history")
+    if check_only:
+        return dict(result, status="ready_for_simulation")
     post = np.maximum(0, post)
     pre = totals[selected]
     observed = post.sum(axis=1)
@@ -58,10 +60,35 @@ def plan(matrix, pct=5, delay=0, seed=SEED, exploratory=False):
             for b in range(blocks) for d in WINDOWS]
     candidates = [d for d in WINDOWS if blocks == 2 and
                   all(r['status'] == 'passes_window' for r in rows if r['days'] == d)]
-    return dict(version="1.0", numpy=np.__version__, seed=seed, effect_pct=pct,
+    return dict(version="1.1", numpy=np.__version__, seed=seed, effect_pct=pct,
                 inference="conditional_on_observed_traffic",
                 interval_scope="monte_carlo_only",
                 placebo_scope="randomization_check_only",
                 delay_days=delay, trials=TRIALS, blocks=blocks, alpha=.05, target=.8,
                 allow_missing_sensitivity=exploratory, candidate_days=candidates,
                 windows=rows)
+
+
+def audit(matrix):
+    rows = []
+    for block in range(matrix.shape[1] // BLOCK):
+        history = matrix[:, block * BLOCK:(block + 1) * BLOCK]
+        for days in WINDOWS:
+            row = window(history, block, days, 0, 0, SEED, False, check_only=True)
+            row["missing_baseline_pages"] = int((history[:, :PRE] < 0).any(axis=1).sum())
+            row["missing_dates"] = int((history[:, :PRE+days] < 0).all(axis=0).sum())
+            rows.append(row)
+    return dict(pages=len(matrix), days=matrix.shape[1], windows=rows,
+                source_verified=False)
+
+
+def compare(matrix, target, others, delay, seed):
+    effects = sorted(set([target, *others]))
+    if len(effects) > 6 or min(effects) < 1 or max(effects) > 100:
+        raise ValueError("Elige hasta seis mejoras enteras del 1 al 100")
+    runs = [plan(matrix, pct, delay, seed) for pct in effects]
+    minima = {str(d): next((r["effect_pct"] for r in runs if d in r["candidate_days"]), None)
+              for d in WINDOWS}
+    candidates = next(r["candidate_days"] for r in runs if r["effect_pct"] == target)
+    return dict(target_pct=target, candidate_days=candidates,
+                smallest_tested_passing_pct=minima, scenarios=runs)

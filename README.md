@@ -6,18 +6,11 @@ Herramientas para que agentes de IA ayuden a diseñar experimentos SEO. El prime
 
 La skill compara plazos de dos, cuatro y seis semanas con históricos de clics por página. Repite el análisis en dos periodos y explica por qué puede fallar. Funciona con Python, Codex y Claude Code. La simulación se ejecuta en local.
 
-### Prueba con datos ficticios
+## Asistente guiado
 
-Desde la raíz del repositorio, con [uv](https://docs.astral.sh/uv/):
+Pídele que te ayude a diseñar un test con tus datos. Te preguntará por el cambio, las páginas, la mejora que te interesa, el plazo y el acceso a Search Console. Puede usar un conector autorizado de lectura o un CSV con fecha, URL y clics. La conexión a Google requiere autorización y un cliente compatible.
 
-```bash
-cd skills/seo-experiment-design
-uv run --no-project --python 3.13 --with-requirements requirements.txt python scripts/power.py --demo --start 2024-01-01 --effect 5 --delay 7
-```
-
-En este ejemplo, con siete días de retraso, un aumento del 5 % resulta detectable con suficiente frecuencia en el primer periodo a seis semanas. En el segundo, la potencia cae por debajo del objetivo del 80 %. El motor deja vacía la lista de plazos candidatos.
-
-Para analizar tu propia web, prepara el [CSV de clics](skills/seo-experiment-design/references/data.md) fuera del repositorio y sigue las [instrucciones de instalación](skills/seo-experiment-design/README.md). No compartas históricos ni informes privados en incidencias o propuestas de cambios.
+Primero revisa la cobertura. Después te propone qué preguntas puedes responder, compara hasta seis mejoras y estima qué plazos podrían servir. No garantiza un resultado significativo.
 
 ## Uso y contribuciones
 
