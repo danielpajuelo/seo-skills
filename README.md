@@ -6,6 +6,8 @@ Herramientas para que agentes de IA ayuden a diseñar experimentos SEO. El prime
 
 La skill compara plazos de dos, cuatro y seis semanas con históricos de clics por página. Repite el análisis en dos periodos y explica por qué puede fallar. Funciona con Python, Codex y Claude Code. La simulación se ejecuta en local.
 
+La versión 2.0 incluye cuatro diseños estadísticos, una modalidad económica opcional y planes para investigar con usuarios o preparar pilotos reversibles cuando faltan datos. Consulta el [manual de decisión](skills/seo-experiment-design/references/decision.md).
+
 ## Asistente guiado
 
 Pídele que te ayude a diseñar un test con tus datos. Te preguntará por el cambio, las páginas, la mejora que te interesa, el plazo y el acceso a Search Console. Puede usar un conector autorizado de lectura o un CSV con fecha, URL y clics. La conexión a Google requiere autorización y un cliente compatible.
