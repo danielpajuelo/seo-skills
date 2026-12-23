@@ -1,0 +1,4 @@
+interface:
+  display_name: "SEO Experiment Design"
+  short_description: "Evalúa la viabilidad de un test SEO por páginas"
+  default_prompt: "Usa $seo-experiment-design para planificar un test de clics SEO y estimar su potencia antes de lanzarlo."
