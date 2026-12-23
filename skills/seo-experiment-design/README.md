@@ -8,6 +8,12 @@ Pídele que te ayude a diseñar un test con tus datos. Te preguntará por el cam
 
 Primero revisa la cobertura. Después te propone qué preguntas puedes responder, compara hasta seis mejoras y estima qué plazos podrían servir. No garantiza un resultado significativo.
 
+## Versión 2.0
+
+Si faltan datos, la skill prepara otras vías para tomar una decisión. En modo simple revisa impacto, esfuerzo, riesgo y reversibilidad. En modo económico calcula cuánto podría merecer la pena pagar por información. Puede preparar un piloto, una prueba de comprensión o una ficha de seguimiento. No ejecuta esos planes.
+
+Consulta el [flujo y los ejemplos](references/decision.md). El nuevo motor lee una ficha JSON local y, si hay histórico, recibe el CSV por entrada estándar. El comando original sigue disponible para comparar mejoras por parejas.
+
 ## Uso con un agente
 
 Copia la carpeta completa con el nombre `seo-experiment-design` dentro de `.agents/skills/` para [Codex](https://learn.chatgpt.com/docs/build-skills) o de `.claude/skills/` para [Claude Code](https://code.claude.com/docs/en/skills) en el proyecto elegido. Abre una sesión en ese proyecto e invoca la skill. Ejemplo para Codex:
@@ -18,7 +24,7 @@ En Claude Code, invócala con `/seo-experiment-design`. El motor también funcio
 
 ## Privacidad y reproducción
 
-Mantén los datos reales, y las salidas fuera del repositorio. Usa `--provenance` solo en registros privados para añadir el inicio y la huella SHA-256 del flujo CSV leído en UTF-8. La entrada estándar puede normalizar los finales de línea. El informe incluye la semilla y las versiones de Python y NumPy.
+Mantén los datos reales, y las salidas fuera del repositorio. En power.py usa `--provenance` solo en registros privados para añadir el inicio y la huella SHA-256 del flujo CSV leído en UTF-8. La entrada estándar puede normalizar los finales de línea. El informe incluye la semilla y las versiones de Python y NumPy.
 
 
 ## Verificación
@@ -29,7 +35,7 @@ uv run --no-project --python 3.13 --with-requirements requirements-dev.txt pytho
 
 Creado con Codex, dirigido por [Daniel Pajuelo](https://danielpajuelo.com/).
 
-Con datos propios, usa `-` y redirige el CSV por entrada estándar. El motor no abre rutas. Cambia la fecha al primer día de tu serie. Ejemplo para una terminal POSIX:
+Con datos propios, usa `-` y redirige el CSV por entrada estándar. power.py no abre rutas. Cambia la fecha al primer día de tu serie. Ejemplo para una terminal POSIX:
 
 ```bash
 python3 scripts/power.py - --start 2024-01-01 --effect 5 < "serie.csv"
