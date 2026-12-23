@@ -1,25 +1,28 @@
-# Plantilla para herramientas y skills
+# SEO Skills
 
-Punto de partida para compartir una herramienta de línea de comandos o una skill de IA en [danielpajuelo.com](https://danielpajuelo.com/). Incluye dos ejemplos independientes, sin dependencias externas.
+Herramientas para que agentes de IA ayuden a diseñar experimentos SEO. El primer paso es estimar si una web tiene suficiente información para detectar la mejora que justificaría el trabajo.
 
-## Probar los ejemplos
+## [SEO Experiment Design](skills/seo-experiment-design/README.md)
 
-- **Herramienta.** Ejecuta `echo "uno dos tres" | python3 tools/contar.py`. El resultado esperado es `3`. Solo lee el texto que recibe por la entrada estándar.
-- **Skill.** Abre [SKILL.md](skills/resumen/SKILL.md) en un asistente compatible y proporciona un párrafo de prueba. Pide un resumen de dos frases y comprueba que no añada hechos.
+La skill compara plazos de dos, cuatro y seis semanas con históricos de clics por página. Repite el análisis en dos periodos y explica por qué puede fallar. Funciona con Python, Codex y Claude Code. La simulación se ejecuta en local.
 
-## Crear un proyecto
+### Prueba con datos ficticios
 
-1. Pulsa **Use this template** y elige **Create a new repository**. Da al proyecto un nombre propio y elige su visibilidad.
-2. En **Settings → Actions**, deja el token en solo lectura y permite la acción oficial de checkout. En **Code security** activa el análisis de secretos, la protección de envíos, Dependabot y los informes privados.
-3. Comprueba en **Actions** que termina la primera auditoría. En **Settings → Rules → Rulesets**, protege la rama por defecto. Exige una pull request, conversaciones resueltas y el control **Auditoría de seguridad** de GitHub Actions con la rama al día. Impide borrados y envíos forzados. Verifica estas reglas en cada copia.
-4. En una rama nueva sustituye los ejemplos por tu proyecto. Documenta instalación, permisos, datos tratados, límites y pruebas. Elige una licencia antes de distribuir tu trabajo. Abre una pull request y revisa el resultado.
+Desde la raíz del repositorio, con [uv](https://docs.astral.sh/uv/):
 
-## Qué comprueba la auditoría
+```bash
+cd skills/seo-experiment-design
+uv run --no-project --python 3.13 --with-requirements requirements.txt python scripts/power.py --demo --start 2024-01-01 --effect 5 --delay 7
+```
 
-Cada envío y cada pull request activa controles de secretos, privacidad y riesgos en el código y las instrucciones. La IA se ejecuta en el runner de GitHub con [Qwen2.5 Coder](https://huggingface.co/Qwen/Qwen2.5-Coder-1.5B-Instruct-GGUF) y [llama.cpp](https://github.com/ggml-org/llama.cpp). La descarga del modelo ronda 1,1 GB por ejecución.
+En este ejemplo, con siete días de retraso, un aumento del 5 % resulta detectable con suficiente frecuencia en el primer periodo a seis semanas. En el segundo, la potencia cae por debajo del objetivo del 80 %. El motor deja vacía la lista de plazos candidatos.
 
-Una alerta o un fallo de análisis requiere revisión. La automatización puede equivocarse. Revisa los cambios antes de fusionarlos, sobre todo los que modifican la propia auditoría. En ramas públicas el contenido ya es visible cuando empiezan las comprobaciones. Usa solo datos ficticios desde el primer commit.
+Para analizar tu propia web, prepara el [CSV de clics](skills/seo-experiment-design/references/data.md) fuera del repositorio y sigue las [instrucciones de instalación](skills/seo-experiment-design/README.md). No compartas históricos ni informes privados en incidencias o propuestas de cambios.
 
-Consulta la [política de seguridad](SECURITY.md) para comunicar un problema.
+## Uso y contribuciones
 
-En las copias, cambia el responsable de `.github/CODEOWNERS` por tu cuenta. Para proteger el análisis, exige la revisión del propietario del código en las reglas de la rama. El propietario no puede aprobar su propia propuesta de cambio de esos archivos. Coordina esos cambios con otro colaborador de confianza.
+Puedes adaptar el material, compartir mejoras gratuitas y cobrar por servicios profesionales. Para comercializar el software necesitas autorización escrita. Revisa la [licencia completa](LICENSE), incluidas las condiciones sobre patentes y contribuciones.
+
+Para comunicar problemas, consulta la [política de seguridad](SECURITY.md).
+
+Creado por [Daniel Pajuelo](https://danielpajuelo.com/).
