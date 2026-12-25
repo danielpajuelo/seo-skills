@@ -1,0 +1,4 @@
+interface:
+  display_name: "SEO Experiment Dashboard"
+  short_description: "Seguimiento local de tests SEO y sus resultados"
+  default_prompt: "Usa $seo-experiment-dashboard para crear o actualizar mi panel de experimentos SEO y explicarme qué debo revisar hoy."

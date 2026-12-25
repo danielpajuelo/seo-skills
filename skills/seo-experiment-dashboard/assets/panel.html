@@ -1,0 +1,241 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Experimentos SEO · Seguimiento</title>
+<style>/*CSS*/
+[hidden]{display:none!important}.product{grid-template-columns:2fr 1fr 1fr 1fr 16px}.product>span{min-width:0}.product>span:first-child,.version,.line,td,dialog,main{overflow-wrap:anywhere}.product svg{height:45px}.hero:hover{color:white}.hero strong{font-size:26px}.card{min-width:0}.stat{justify-content:center}.point{z-index:2}.num{font-size:23px}.check strong{min-width:25px;text-align:right}.check:last-child{border:0}.sub{line-height:1.55}.label{letter-spacing:1px}.tablewrap{overflow:auto}.compact{padding:10px 15px}.switch{min-width:0}.graph svg{height:235px}.mini{font-size:13px}.event{grid-template-columns:93px 10px 1fr}.legend{gap:20px;flex-wrap:wrap}.seg{flex-wrap:wrap}.metric{font-variant-numeric:tabular-nums}.progress{flex-shrink:0}.track div{width:0}.warning{color:#ffbf7f}.product .pill{white-space:normal}.tick{font-size:11px}nav{overflow:auto}nav button{white-space:nowrap}h1{overflow-wrap:anywhere}.stat .label{line-height:1.4}.tag{border-radius:8px;padding:8px 12px;border:1px solid var(--line);font-size:13px}.tag.active{background:#166a68;color:white}.tools{gap:9px}.watch{flex-wrap:wrap}.card .warn{margin:12px 0}.line{flex-wrap:wrap;gap:8px}.version del{background:#ffe5de}.version ins{background:#dcf7ed}.tip{max-width:180px}.empty{padding:28px;color:var(--muted);text-align:center}.charttop .seg{flex-shrink:0}dialog{max-height:90vh;overflow:auto}#view{margin-top:22px}
+@media(max-width:940px){.product{grid-template-columns:2fr 1fr 1fr 14px}.product>svg{display:none}.charttop{align-items:flex-start;flex-direction:column}.seg{max-width:100%}}
+@media(max-width:690px){.product{grid-template-columns:1fr 16px}.product>span:nth-child(3){display:block;grid-column:1/3}.product>span:nth-child(3) small{display:inline;margin-left:6px}.stat strong,.hero strong{font-size:19px}.label{letter-spacing:0;font-size:10px}.stat{justify-content:flex-start}.progress{width:100%}.legend{gap:12px}.num{font-size:18px}.legend>div{max-width:47%}.warn{display:block}.warn .btn{margin-top:8px}.seg button{padding:6px}.grid{grid-template-columns:minmax(0,1fr)}.tools>*{min-width:0}.top .demo{max-width:105px;text-align:right}.card{padding:14px}.stat{padding:10px 7px}.event{grid-template-columns:72px 8px 1fr}.product .arrow{display:block}.row.stack{gap:12px}.check .sub{font-size:12px}nav{gap:17px}nav button{font-size:13px}.ref span{white-space:normal;width:62px;text-align:center}.graph svg{height:205px}}
+</style>
+<header><div class="shell row top"><div class="flex"><span class="logo">DP</span><button class="brand" onclick="home()">Experimentos SEO</button></div><div class="demo" id="source">Informe local</div></div></header>
+<main><div id="view"></div><footer>SEO Experiment Dashboard · <a href="https://danielpajuelo.com/" referrerpolicy="no-referrer" target="_blank" rel="noopener noreferrer">Daniel Pajuelo</a></footer></main>
+<dialog id="dialog"><div class="row"><h2>Comparar cambios</h2><button class="x" aria-label="Cerrar" onclick="dialog.close()">×</button></div><div id="diff"></div></dialog>
+<script>
+'use strict';
+const tests = /*DATA*/,
+  $ = s => document.querySelector(s),
+  view = $('#view'),
+  dialog = $('#dialog');
+const esc = x => String(x ?? '—').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&#39;');
+const num = n => n == null ? '—' : n.toLocaleString('es-ES', {
+    maximumFractionDigits: 2
+  }),
+  pct = n => n == null ? '—' : (n > 0 ? '+' : '') + num(n) + ' %';
+const date = s => s ? s.slice(8) + '/' + s.slice(5, 7) + '/' + s.slice(0, 4) : '—';
+const groups = {
+    observed: 'Observación',
+    control: 'Control',
+    treatment: 'Tratamiento'
+  },
+  modes = {
+    draft: 'Plan sin activar',
+    history: 'Histórico',
+    pilot: 'Sin control',
+    groups: 'Dos grupos',
+    paired: 'Por parejas'
+  };
+const stat = (label, value, info = '', style = '') => '<div class="card stat ' + style + '"><span class="label">' + label + '</span><strong>' + value + '</strong><small class="block">' + info + '</small></div>';
+const line = (a, b) => '<div class="line"><span>' + a + '</span><b>' + b + '</b></div>';
+const sum = a => a.reduce((x, y) => x + y, 0),
+  coverage = t => t.expected ? 100 * (1 - t.missing / t.expected) : null;
+const interval = t => t.result ? (t.result.lower > 0 ? 'Mejora detectada' : t.result.upper < 0 ? 'Caída detectada' : 'Sin conclusión') : 'Sin inferencia';
+let t, idx, tab, metric = 0,
+  relative = true,
+  filter = '',
+  term = '',
+  group = '',
+  page = 0,
+  scope = 0;
+const rules = ['Control alterado', 'Cambio inesperado', 'Rastreo pendiente', 'Faltan datos', 'Sin verificar', 'Error HTTP'];
+const settings = tests.map(x => rules.map((r, i) => ({
+  on: true,
+  n: x.thresholds?.[r] || 1
+})));
+
+function fired(x) {
+  return rules.filter((r, i) => settings[tests.indexOf(x)][i].on && (x.issues?.[r] || 0) >= settings[tests.indexOf(x)][i].n)
+}
+
+function spark(x) {
+  if (!x.series) return '<svg></svg>';
+  const paths = x.series.map((s, j) => {
+    const data = s.points.map(v => v[2] === s.count ? v[0] : null),
+      max = Math.max(...data, 1);
+    return '<path fill="none" stroke="' + (j ? '#adb3ff' : '#20dfdc') + '" stroke-width="1.7" d="' + data.map((n, i) => n == null ? '' : (i && data[i - 1] != null ? 'L' : 'M') + (i * 145 / Math.max(1, data.length - 1)) + ',' + (40 - 36 * n / max)).join(' ') + '"/>'
+  });
+  return '<svg viewBox="0 0 148 44" aria-hidden="true">' + paths.join('') + '</svg>'
+}
+
+function home(s = 0) {
+  scope = s;
+  t = null;
+  const sets = [tests, tests.filter(x => ['En curso', 'Esperando datos', 'Pendiente'].includes(x.phase)), tests.filter(x => x.phase === 'Cerrado'), tests.filter(x => x.phase === 'Histórico'), tests.filter(x => x.phase === 'Borrador')];
+  const n = tests.filter(x => fired(x).length).length;
+  view.innerHTML = '<section id="home"><div class="label">Panel de seguimiento</div><h1>Mis experimentos</h1><p class="sub">Cortes independientes · Datos definitivos hasta la fecha indicada en cada ficha</p><div class="overview">' + stat('En curso', sets[1].length, 'Incluye pendientes') + stat('Cerrados', sets[2].length, 'Con fecha de cierre') + stat('Con avisos', n, 'Requieren revisión', n ? 'hero' : '') + '</div><div class="flex tools">' + ['Todos', 'En curso', 'Cerrados', 'Históricos', 'Borradores'].map((a, i) => !sets[i].length ? '' : '<button class="tag ' + (s === i ? 'active' : '') + '" onclick="home(' + i + ')">' + a + ' · ' + sets[i].length + '</button>').join('') + '</div><section class="card"><h2>Experimentos y seguimientos</h2>' + sets[s].map(x => '<button class="product" onclick="openTest(' + tests.indexOf(x) + ')"><span>' + (x.synthetic ? 'Demo · ' : '') + esc(x.name) + '<small>' + modes[x.mode] + (x.pages ? ' · ' + num(x.pages.length) + ' URL' : '') + '</small></span>' + spark(x) + '<span><span class="pill neutral">' + x.phase + '</span><small>' + (x.end ? date(x.start) + ' – ' + date(x.end) : 'Por completar') + '</small></span><span>' + (fired(x).length ? '<span class="pill amber">' + fired(x).length + ' avisos</span>' : x.result ? pct(x.result.pct) : '—') + '<small>' + interval(x) + '</small></span><span class="arrow">→</span></button>').join('') + '<div class="foot">Las líneas muestran la tendencia de clics en días completos de cada grupo a escala propia. Abre una ficha para comparar valores.</div></section></section>';
+  scrollTo(0, 0)
+}
+
+function openTest(i) {
+  idx = i;
+  t = tests[i];
+  metric = t.missing ? 3 : 0;
+  relative = !t.missing;
+  go(0)
+}
+
+function go(n, f = '') {
+  tab = n;
+  filter = f;
+  group = term = '';
+  page = 0;
+  const back = '<button class="back" onclick="home(scope)">← Todos los experimentos</button>';
+  if (t.mode === 'draft') {
+    view.innerHTML = back + '<div class="card wide"><span class="pill neutral">Borrador</span><h1>' + (t.synthetic ? 'Demo · ' : '') + esc(t.name) + '</h1><p>El plan no autoriza la puesta en marcha.</p>' + line('Método', esc(t.method)) + line('Duración', esc(t.duration) + ' días') + line('Objetivo', pct(t.target)) + '<h2 class="pad">Pendiente de confirmar</h2><p class="text">' + esc(t.pending.join(' · ')) + '</p></div>';
+    return
+  }
+  view.innerHTML = back + '<div class="row intro stack"><div><div class="flex"><span class="label">' + modes[t.mode] + '</span><span class="pill neutral">' + t.phase + '</span></div><h1>' + (t.synthetic ? 'Demo · ' : '') + esc(t.name) + '</h1><p class="sub">' + num(t.pages.length) + ' URL · ' + date(t.start) + ' – ' + date(t.end) + (t.target ? ' · Objetivo ' + pct(t.target) : '') + '</p></div><div class="progress"><div class="row"><b>' + t.elapsed + ' de ' + t.total + ' días</b><small>' + date(t.asof) + '</small></div><div class="track"><div style="width:' + 100 * t.elapsed / t.total + '%"></div></div><small>' + t.days + ' días medidos · Datos hasta el ' + date(t.final) + '</small></div></div><nav>' + ['Resumen', 'Páginas', 'Actividad', 'Diseño', 'Alertas'].map((a, i) => '<button class="' + (n === i ? 'active' : '') + '" onclick="go(' + i + ')">' + a + '</button>').join('') + '</nav><div id="tab"></div>';
+  [summary, pages, activity, design, alerts][n]();
+  scrollTo(0, 0)
+}
+
+function summary() {
+  const a = fired(t);
+  $('#tab').innerHTML = (a.length ? '<div class="warn"><span class="icon">!</span><div><b>' + a[0] + ' · ' + t.issues[a[0]] + ' URL</b><p>' + (t.missing ? num(t.missing) + ' registros ausentes. Los totales parciales no permiten evaluar el efecto.' : 'Revisa la incidencia sin cambiar los grupos.') + '</p></div><button class="btn right" onclick="go(1,fired(t)[0])">Revisar páginas →</button></div>' : '') + '<section class="review"><div class="label">'+(t.phase==='Cerrado'?'Decisión al cierre':'Próximo paso')+'</div><h2>'+esc(t.advice)+'</h2>'+(t.news?'<p>'+esc(t.news)+'</p>':'')+'</section>' + damage() + finalReport() + '<div class="grid"><section id="chart" class="card"></section><section class="card"><div class="row"><h2>Salud del test</h2><button class="link" onclick="go(1)">URL →</button></div>' + line('Cobertura diaria', num(coverage(t)) + ' %') + line('Datos ausentes', num(t.missing)) +
+    line('Con lectura de HTML', t.pages.filter(p => p.changes.some(c => c[3])).length + ' / ' + t.pages.length) + line('Con fecha de rastreo', t.pages.filter(p => p.crawl).length + ' / ' + t.pages.length) + rules.map((r, i) => t.issues[r] ? '<button class="check" onclick="go(1,rules[' + i + '])"><span class="badge amber">!</span>' + r + '<strong class="right">' + t.issues[r] + ' ›</strong></button>' : '').join('') + '<div class="next"><h3>' + interval(t) + '</h3><p>' + esc(t.blockers[0] || 'Consulta el intervalo antes de decidir.') + '</p><button class="link pad" onclick="go(3)">Ver condiciones →</button></div></section></div><section class="card"><div class="row"><h2>Actividad</h2><button class="link" onclick="go(2)">Ver todo →</button></div>' + events(3) + '</section>';
+  chart()
+}
+
+function finalReport() {
+  const r = t.result;
+  if (!r) return '';
+  const high = Math.max(1, Math.abs(r.lower), Math.abs(r.upper), t.target || 0) * 1.17,
+    x = n => 50 + n * 50 / high;
+  const msg = t.target && r.lower > t.target ? 'El intervalo supera la mejora objetivo. Valora ampliar por fases.' : r.upper < 0 ? 'Investiga el deterioro antes de extender el cambio.' : r.lower <= 0 ? 'Los datos son compatibles con ausencia de efecto.' : 'Hay señal positiva. No se ha acreditado que supere el objetivo de negocio.';
+  return '<div class="overview">' + stat('Efecto', pct(r.pct), 'Sobre la base', 'hero') + stat('Clics extra', num(Math.round(r.extra)), 'Estimación') + stat('Parejas', r.pairs, 'Sin exclusiones') + '</div><div class="card wide"><h2>' + interval(t) + '</h2><p class="sub">IC aproximado del 95 % · ' + pct(r.lower) + ' a ' + pct(r.upper) + '</p><div class="ruler good" style="background:linear-gradient(to right,#392e36 50%,#19393d 50%)"><span class="ref" style="left:50%"><span>Sin cambio</span></span>' + (t.target ? '<span class="ref" style="left:' + x(t.target) + '%"><span class="tick" style="top:74px">Meta ' + pct(t.target) + '</span></span>' : '') + '<span class="interval" style="left:' + x(r.lower) + '%;width:' + (x(r.upper) - x(r.lower)) + '%"></span><span class="point" style="left:' + x(r.pct) + '%"></span></div><p class="note">' + msg + '</p><details class="resultDetails pad"><summary>Cómo se calcula</summary><p class="text">Cambio diario del tratamiento menos el del control dentro de cada pareja. El porcentaje usa la media histórica del tratamiento como referencia fija. Intervalo normal aproximado entre parejas independientes. No mide la incertidumbre de la base ni corrige interferencias.</p></details></div>'
+}
+
+function chart() {
+  const options = ['Clics', 'Impresiones', 'CTR', 'Cobertura'];
+  const value = (c, i) => metric === 2 ? i ? 100 * c / i : null : metric ? i : c,
+    unit = metric >= 2 ? ' %' : '';
+  const series = t.series.map(s => {
+    function slice(xs) {
+      return value(sum(xs.map(v => v[0])), sum(xs.map(v => v[1])))
+    }
+    const after = s.points.slice(t.split),
+      base = slice(s.points.slice(0, t.split)) / (metric === 2 ? 1 : t.split);
+    if (metric === 3) return {
+      label: groups[s.group],
+      points: s.points.map(v => 100 * v[2] / s.count),
+      base: 0,
+      total: after.length ? 100 * sum(after.map(v => v[2])) / after.length / s.count : null
+    };
+    return {
+      label: groups[s.group],
+      points: s.points.map(([c, i]) => value(c, i)),
+      base,
+      total: after.some(a => a[0] != null) ? slice(after) : null
+    }
+  });
+  const normal = !t.missing && series.every(s => s.base > 0);
+  const index = relative && normal;
+  $('#chart').innerHTML = '<div class="row charttop"><h2>Evolución diaria</h2><div class="seg">' + options.map((m, i) => !t.impressions && (i === 1 || i === 2) ? '' : '<button class="' + (i === metric ? 'active' : '') + '" onclick="metric=' + i + ';chart()">' + m + '</button>').join('') + '</div></div><div class="legend">' + series.map((s, j) => '<div><small><i class="key ' + (j ? 'ctrl' : '') + '"></i>' + s.label + '</small><div class="num">' + num(s.total) + unit + '</div></div>').join('') + '</div><div class="row"><small>' + options[metric] + ' · ' + (metric === 3 ? 'URL con datos en el seguimiento' : t.missing ? 'Datos parciales' : 'Periodo de seguimiento') + '</small>' + (normal ? '<button class="link" onclick="relative=!relative;chart()">' + (index ? 'Ver valores' : 'Ver índice') + ' ⇄</button>' : '') + '</div><div class="graph"><svg role="img" aria-label="Serie temporal diaria"></svg><div class="tip" hidden></div></div><div class="foot">' + (index ? '100 = referencia diaria previa de cada grupo. ' : 'Valores diarios. ') + (metric === 3 ? 'Porcentaje de páginas con fila cada día. ' : t.missing ? 'Puntos sueltos = días incompletos. Totales de filas recibidas, sin imputar huecos. ' : '') + 'La línea vertical marca el inicio del seguimiento. Las fechas entre despliegue e inicio se omiten.</div>';
+  const svg = $('#chart svg'),
+    w = svg.clientWidth,
+    h = svg.clientHeight,
+    l = 45,
+    n = t.dates.length,
+    x = i => l + (w - l - 12) * i / Math.max(1, n - 1);
+  const ys = series.map(s => s.points.map(v => v === null ? null : index ? 100 * v / s.base : v)),
+    max = Math.max(...ys.flat(), 1) * 1.05,
+    y = v => h - 29 - v / max * (h - 48);
+  let html = '';
+  const label = (a, b, txt, anchor = 'middle') => '<text x="' + a + '" y="' + b + '" fill="#b6c1cb" font-size="11" text-anchor="' + anchor + '">' + txt + '</text>';
+  for (let k = 0; k <= 4; k++) {
+    let v = max * k / 4;
+    html += '<path d="M' + l + ' ' + y(v) + 'H' + w + '" stroke="#424e5b" stroke-dasharray="3 4"/>' + label(l - 5, y(v) + 4, Intl.NumberFormat('es', {
+      notation: 'compact',
+      maximumFractionDigits: 1
+    }).format(v), 'end')
+  }
+  const ticks = Math.min(n, w < 440 ? 3 : 6);
+  for (let k = 0; k < ticks; k++) {
+    const i = Math.round((n - 1) * k / Math.max(1, ticks - 1));
+    html += label(x(i), h - 6, date(t.dates[i]).slice(0, 5), k === ticks - 1 ? 'end' : 'middle')
+  }
+  if (t.days) html += '<path d="M' + x(t.split - .5) + ' 10V' + (h - 29) + '" stroke="#688097" stroke-dasharray="5 4"/>';
+  ys.forEach((raw, j) => {
+    const s = raw.map((v, i) => metric === 3 || t.series[j].points[i][2] === t.series[j].count ? v : null);
+    let color = j ? '#adb3ff' : '#20dfdc';
+    html += '<path fill="none" stroke="' + color + '" stroke-width="2" ' + (j ? 'stroke-dasharray="5 3"' : '') + ' d="' + s.map((v, i) => v === null ? '' : (i && s[i - 1] != null ? 'L' : 'M') + x(i) + ',' + y(v)).join(' ') + '"/>';
+    raw.forEach((v, i) => {
+      if (v != null && (s[i] == null || s[i - 1] == null && s[i + 1] == null)) html += '<circle fill="' + color + '" cx="' + x(i) + '" cy="' + y(v) + '" r="3"/>'
+    })
+  });
+  svg.innerHTML = html;
+  const tip = $('.tip');
+  svg.onpointermove = e => {
+    const i = Math.max(0, Math.min(n - 1, Math.round((e.clientX - svg.getBoundingClientRect().left - l) * (n - 1) / (w - l - 12))));
+    tip.style.left = Math.max(0, Math.min(w - 180, x(i) - 60)) + 'px';
+    tip.hidden = false;
+    tip.innerHTML = '<b>' + date(t.dates[i]) + '</b>' + series.map((s, j) => '<br>' + s.label + ' · ' + num(ys[j][i]) + (index ? ' índice' : unit) + '<br>' + t.series[j].points[i][2] + '/' + t.series[j].count + ' URL').join('')
+  };
+  svg.onpointerleave = () => tip.hidden = true
+}
+
+function pages() {
+  $('#tab').innerHTML = '<section class="card"><h2>Páginas del experimento</h2><div class="flex tools"><input type="search" aria-label="Buscar página" placeholder="Buscar página…" oninput="term=this.value;page=0;list()"><select aria-label="Grupo" onchange="group=this.value;page=0;list()"><option value="">Todos los grupos</option>' + t.series.map(s => '<option value="' + s.group + '">' + groups[s.group] + '</option>').join('') + '</select><select aria-label="Incidencia" onchange="filter=this.value;page=0;list()"><option value="">Todas las páginas</option>' + rules.map(r => t.issues[r] ? '<option ' + (r === filter ? 'selected' : '') + '>' + r + '</option>' : '').join('') + '</select><button class="link" onclick="go(1)">Limpiar filtros</button></div><div class="tablewrap" id="list"></div></section>';
+  list()
+}
+
+function list() {
+  const rows = t.pages.map((p, i) => ({
+    ...p,
+    i
+  })).filter(p => (!group || p.group === group) && (!filter || p.issues.includes(filter)) && p.page.toLowerCase().includes(term.trim().toLowerCase()));
+  const cols = ['Página', 'Grupo', 'Pareja', 'Huecos', 'Rastreo', 'HTML'];
+  $('#list').innerHTML = '<small>' + rows.length + ' de ' + t.pages.length + ' URL · Pulsa en la página para ver los cambios</small><table class="pages pad"><thead><tr>' + cols.map(c => '<th>' + c + '</th>').join('') + '</tr></thead><tbody>' + rows.slice(page * 15, page * 15 + 15).map(p => '<tr>' + ['<button class="link" onclick="compare(' + p.i + ')">' + esc(p.page) + ' ↗</button>', groups[p.group], esc(p.pair || '—'), p.missing, date(p.crawl), !p.changes.length ? 'No observado' : p.issues.some(r => rules[0] === r || rules[1] === r || r === rules[4]) ? 'Revisar' : 'Coincide'].map((a, j) => '<td data-label="' + cols[j] + '">' + a + '</td>').join('') + '</tr>').join('') + '</tbody></table><div class="row pad"><button class="btn" ' + (page ? '' : 'hidden') + ' onclick="page--;list()">← Anterior</button><button class="btn right" ' + (rows.length > (page + 1) * 15 ? '' : 'hidden') + ' onclick="page++;list()">Siguiente →</button></div>'
+}
+
+function compare(i, k = 0) {
+  const p = t.pages[i],
+    c = p.changes[k],
+    other = t.mode === 'paired' ? t.pages.findIndex(a => a !== p && a.pair === p.pair) : -1;
+  $('#diff').innerHTML = '<p><b>' + esc(p.page) + '</b> · ' + groups[p.group] + '</p>' + (c ? '<div class="seg">' + p.changes.map(([a], j) => '<button class="' + (k === j ? 'active' : '') + '" onclick="compare(' + i + ',' + j + ')">' + esc(a) + '</button>').join('') + '</div>' + ['Antes', 'Previsto', 'Observado'].map((a, j) => '<div class="version"><small>' + a + '</small><b class="' + (j === 2 && c[2] && c[3] ? (c[2] === c[3] ? 'good' : 'warning') : '') + '">' + esc(c[j + 1] || 'Sin dato') + '</b></div>').join('') : '<p>No hay capturas de HTML para esta página.</p>') + line('HTTP',esc(p.http||'—')) + line('Comprobación HTML',date(p.checked)) + line('Rastreo', date(p.crawl)) + line('Días ausentes', p.missing) + '<p>' + p.issues.join(' · ') + '</p>' + (other >= 0 ? '<button class="link" onclick="compare(' + other + ')">Ver la otra página de la pareja →</button>' : '');
+  if (!dialog.open) dialog.showModal()
+}
+
+function events(n) {
+  const log = [...t.events];
+  if (t.mode !== 'history' && t.launch <= t.asof) log.push([t.launch, 'Despliegue registrado']);
+  log.push([t.final, 'Último día definitivo de la fuente']);
+  if (t.phase === 'Cerrado') log.push([t.end, 'Fin del periodo de seguimiento']);
+  return '<div class="events">' + log.sort((a, b) => b[0].localeCompare(a[0])).slice(0, n).map(e => '<div class="event"><small>' + date(e[0]) + '</small><span class="dot"></span><b>' + esc(e[1]) + '</b></div>').join('') + '</div>'
+}
+
+function activity() {
+  $('#tab').innerHTML = '<section class="card"><h2>Actividad del experimento</h2>' + events(1000) + '</section>'
+}
+
+function design() {
+  $('#tab').innerHTML = '<section class="card"><h2>Diseño y límites</h2>' + line('Método', esc(t.method)) + line('Referencia desde', date(t.first)) + line(t.mode === 'history' ? 'Corte descriptivo' : 'Despliegue', date(t.launch)) + line('Inicio de medición', date(t.start)) + line('Fin previsto', date(t.end)) + t.series.map(s => line(groups[s.group], s.count + ' URL')).join('') + '<div class="next"><b>Lectura de los resultados</b>' + t.blockers.map(b => '<p>' + esc(b) + '</p>').join('') + '<p>Los filtros solo cambian la vista. Los días ausentes no se imputan y las páginas conservan su grupo original.</p></div></section>'
+}
+
+function damage() {
+  return t.mode === 'history' ? '' : '<p class="note"><b>Daño · Revisión manual ' + (t.harm_checked ? 'registrada al cierre' : 'pendiente') + '</b><br>' + esc(t.harm || 'Sin regla definida') + '. El panel no evalúa esta regla automáticamente.</p>'
+}
+
+function alerts() {
+  $('#tab').innerHTML = '<section class="card"><h2>Alertas de seguimiento</h2>' + damage() + '<p class="text">Umbrales por número de páginas afectadas. Los ajustes de esta vista duran hasta que recargues el informe. Para el próximo informe guarda los umbrales en la ficha.</p><div id="signals" class="next wide"></div>' + rules.map((r, i) => '<div class="watch row"><label class="flex"><input type="checkbox" class="toggle" ' + (settings[idx][i].on ? 'checked' : '') + ' onchange="settings[idx][' + i + '].on=this.checked;signals()">' + r + '</label><label>Desde <input aria-label="' + r + '" type="number" min="1" max="50000" style="width:88px" value="' + settings[idx][i].n + '" onchange="if(this.value&&this.checkValidity()){settings[idx][' + i + '].n=+this.value;signals()}else this.value=settings[idx][' + i + '].n"> URL</label></div>').join('') + '<div class="foot">Las alertas se calculan al generar el informe con los datos aportados. No se envían notificaciones ni se ejecutan cambios. Un control sin observaciones no acredita que el HTML sea correcto.</div></section>';
+  signals()
+}
+
+function signals() {
+  const a = fired(t);
+  $('#signals').innerHTML = '<b>' + a.length + ' avisos de páginas</b>' + a.map(r => '<p><button class="link" onclick="go(1,rules[' + rules.indexOf(r) + '])">' + r + ' · ' + t.issues[r] + ' URL →</button></p>').join('')
+}
+window.addEventListener('resize', () => {
+  if ($('#chart')) chart()
+});
+if (tests.every(x => x.synthetic)) $('#source').textContent = 'Demo · Datos ficticios';
+home()
+</script></html>
