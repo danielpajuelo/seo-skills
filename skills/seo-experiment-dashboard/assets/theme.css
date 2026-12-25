@@ -1,0 +1,29 @@
+/* Daniel Pajuelo · graphite and cyan, no external assets */
+body{background:#242a33;color:#e5e8ec;--muted:#b9c3cf;--teal:#24e5e3;--blue:#adb3ff;--line:#414c58;font-family:Barlow,"Avenir Next","Segoe UI",sans-serif;font-variant-numeric:tabular-nums;color-scheme:dark}
+header{background:#1d222b;border-bottom:1px solid var(--line)}
+.logo,.back,.arrow,.good,.label,nav .active,.link,.hero strong{color:var(--teal)}
+.logo{font-size:29px;letter-spacing:-3px}
+.card,dialog,.btn,input,select,.version,.next,th,.seg,.review{background:#1d232c;border-color:var(--line);color:#e5e8ec}
+.card{box-shadow:none;border-radius:12px}
+h1,h2,.brand{letter-spacing:-.03em}
+h1{font-weight:650}
+.hero{background:#173439;border:1px solid #297577}
+.hero .label,.hero small{color:#c3e3e3}
+.product:hover,.btn:hover,.seg .active,.version,.next,.tip{background:#303b47;color:white}
+nav .active{border-color:var(--teal)}
+nav button,.seg button,.foot,.next p,.text,dialog p,.pages td:before,.ref,.tick,.mini,footer{color:var(--muted)}
+.track{background:#46505c}
+.track div,.dot,.key,.toggle:checked{background:var(--teal)}
+.key.ctrl{background:var(--blue)}
+.neutral{background:#334254;color:#d9e5f1}
+.amber,.warn,.warn .btn,.icon{background:#392f25;color:#ffcf88;border-color:#785332}
+.warn p{color:#ffdcab}
+.review{padding:18px 22px;margin:18px 0;border-left:3px solid var(--teal);border-radius:0 10px 10px 0}
+.review h2{margin-top:5px;font-weight:600;font-size:17px}
+.review p{font-size:13px;color:var(--muted);margin-top:8px}
+footer a{color:inherit;text-underline-offset:3px}footer a:hover{color:var(--teal)}
+.note{border-color:#38848a}.warning{color:#ffbc77}.point{border-color:#17242b}
+.seg{flex-wrap:wrap}.seg button{min-height:32px}
+@media(max-width:690px){.review{padding:14px}.review h2{font-size:16px}.seg button{min-height:36px}.product{padding:16px 0}nav{overflow-x:auto}}
+
+.ruler .ref span,.ruler .ref .tick{color:#d8e1eb}
