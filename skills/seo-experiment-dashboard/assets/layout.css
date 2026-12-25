@@ -1,0 +1,68 @@
+.product{grid-template-columns:2fr 1fr 1fr 1fr 16px}
+.product>span{min-width:0}
+.product>span:first-child,.version,.line,td,dialog,main{overflow-wrap:anywhere}
+.product svg{height:45px}
+.hero:hover{color:white}
+.hero strong{font-size:26px}
+.card{min-width:0}
+.stat{justify-content:center}
+.point{z-index:2}
+.num{font-size:23px}
+.check strong{min-width:25px;text-align:right}
+.check:last-child{border:0}
+.sub{line-height:1.55}
+.label{letter-spacing:1px}
+.tablewrap{overflow:auto}
+.graph svg{height:235px}
+.mini{font-size:13px}
+.event{grid-template-columns:93px 10px 1fr}
+.legend{gap:20px;flex-wrap:wrap}
+.progress{flex-shrink:0}
+.track div{width:0}
+.warning{color:#ffbf7f}
+.product .pill{white-space:normal}
+.tick{font-size:11px}
+nav{overflow:auto}
+nav button{white-space:nowrap}
+h1{overflow-wrap:anywhere}
+.stat .label{line-height:1.4}
+.tools{gap:9px}
+.watch{flex-wrap:wrap}
+.card .warn{margin:12px 0}
+.line{flex-wrap:wrap;gap:8px}
+.tip{max-width:180px}
+dialog{max-height:90vh;overflow:auto}
+#view{margin-top:22px}
+
+@media(max-width:940px){.product{grid-template-columns:2fr 1fr 1fr 14px}
+.product>svg{display:none}
+.charttop{align-items:flex-start;flex-direction:column}
+}
+
+@media(max-width:690px){.product{grid-template-columns:1fr 16px}
+.product>span:nth-child(3){display:block;grid-column:1/3}
+.product>span:nth-child(3) small{display:inline;margin-left:6px}
+.stat strong,.hero strong{font-size:19px}
+.label{letter-spacing:0;font-size:10px}
+.stat{justify-content:flex-start}
+.progress{width:100%}
+.legend{gap:12px}
+.num{font-size:18px}
+.legend>div{max-width:47%}
+.warn{display:block}
+.warn .btn{margin-top:8px}
+.seg button{padding:6px}
+.grid{grid-template-columns:minmax(0,1fr)}
+.tools>*{min-width:0}
+.top .demo{max-width:105px;text-align:right}
+.card{padding:14px}
+.stat{padding:10px 7px}
+.event{grid-template-columns:72px 8px 1fr}
+.product .arrow{display:block}
+.row.stack{gap:12px}
+.check .sub{font-size:12px}
+nav{gap:17px}
+nav button{font-size:13px}
+.ref span{white-space:normal;width:62px;text-align:center}
+.graph svg{height:205px}
+}
